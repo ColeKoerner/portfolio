@@ -38,6 +38,7 @@ interface ExerciseRowProps {
     exercise: Exercise;
     onUpdate: (exerciseId: number, updates: Partial<Exercise>) => void;
     onToggleSet: (exerciseId: number, setIndex: number) => void;
+    onRemove: (exerciseId: number) => void;
 }
 
 interface AddExerciseModalProps {
@@ -74,8 +75,8 @@ const workoutTemplates: Record<BodyPart, { label: string; exercises: Exercise[] 
     Chest: {
         label: "CHEST / TRICEPS — WORKOUT B",
         exercises: [
-            { id: 1, name: "BENCH PRESS", sets: 3, reps: 8, weight: 185, completedSets: 3 },
-            { id: 2, name: "SKULL CRUSHERS", sets: 3, reps: 10, weight: 75, completedSets: 2 },
+            { id: 1, name: "BENCH PRESS", sets: 3, reps: 8, weight: 185, completedSets: 0 },
+            { id: 2, name: "SKULL CRUSHERS", sets: 3, reps: 10, weight: 75, completedSets: 0 },
             { id: 3, name: "CABLE FLYES", sets: 3, reps: 12, weight: 40, completedSets: 0 },
             { id: 4, name: "DIP MACHINE", sets: 3, reps: 10, weight: 110, completedSets: 0 },
         ],
@@ -83,7 +84,7 @@ const workoutTemplates: Record<BodyPart, { label: string; exercises: Exercise[] 
     Arms: {
         label: "ARMS — WORKOUT A",
         exercises: [
-            { id: 1, name: "BARBELL CURL", sets: 4, reps: 10, weight: 65, completedSets: 1 },
+            { id: 1, name: "BARBELL CURL", sets: 4, reps: 10, weight: 65, completedSets: 0 },
             { id: 2, name: "TRICEP PUSHDOWN", sets: 4, reps: 12, weight: 50, completedSets: 0 },
             { id: 3, name: "HAMMER CURL", sets: 3, reps: 12, weight: 35, completedSets: 0 },
             { id: 4, name: "OVERHEAD TRICEP EXTENSION", sets: 3, reps: 10, weight: 30, completedSets: 0 },
@@ -92,7 +93,7 @@ const workoutTemplates: Record<BodyPart, { label: string; exercises: Exercise[] 
     Legs: {
         label: "LEGS — WORKOUT C",
         exercises: [
-            { id: 1, name: "SQUAT", sets: 4, reps: 6, weight: 225, completedSets: 2 },
+            { id: 1, name: "SQUAT", sets: 4, reps: 6, weight: 225, completedSets: 0 },
             { id: 2, name: "ROMANIAN DEADLIFT", sets: 3, reps: 8, weight: 185, completedSets: 0 },
             { id: 3, name: "LEG PRESS", sets: 3, reps: 10, weight: 260, completedSets: 0 },
             { id: 4, name: "LUNGES", sets: 3, reps: 12, weight: 40, completedSets: 0 },
@@ -101,7 +102,7 @@ const workoutTemplates: Record<BodyPart, { label: string; exercises: Exercise[] 
     Back: {
         label: "BACK — WORKOUT D",
         exercises: [
-            { id: 1, name: "PULL UPS", sets: 4, reps: 8, weight: 0, completedSets: 1 },
+            { id: 1, name: "PULL UPS", sets: 4, reps: 8, weight: 0, completedSets: 0 },
             { id: 2, name: "ROW", sets: 4, reps: 10, weight: 115, completedSets: 0 },
             { id: 3, name: "LAT PULLDOWN", sets: 3, reps: 10, weight: 90, completedSets: 0 },
             { id: 4, name: "SEATED CABLE ROW", sets: 3, reps: 12, weight: 75, completedSets: 0 },
@@ -110,7 +111,7 @@ const workoutTemplates: Record<BodyPart, { label: string; exercises: Exercise[] 
     Shoulders: {
         label: "SHOULDERS — WORKOUT E",
         exercises: [
-            { id: 1, name: "OVERHEAD PRESS", sets: 4, reps: 8, weight: 115, completedSets: 2 },
+            { id: 1, name: "OVERHEAD PRESS", sets: 4, reps: 8, weight: 115, completedSets: 0 },
             { id: 2, name: "LATERAL RAISES", sets: 3, reps: 12, weight: 25, completedSets: 0 },
             { id: 3, name: "REAR DELT FLY", sets: 3, reps: 12, weight: 20, completedSets: 0 },
             { id: 4, name: "FRONT RAISE", sets: 3, reps: 10, weight: 20, completedSets: 0 },
@@ -119,11 +120,17 @@ const workoutTemplates: Record<BodyPart, { label: string; exercises: Exercise[] 
 };
 
 // YouTube video IDs for the motivational clip carousel
-const VIDEOS: { id: string; title: string }[] = [
-    { id: "LqGY7SC-Sqw", title: "JUST DO IT — GYM MOTIVATION" },
-    { id: "1FPCD6Rwquc", title: "FEEL THE POWER — GYM MOTIVATION" },
-    { id: "HnoPHqrdXQ8", title: "I'M ALONE — GYM MOTIVATION" },
+const VIDEO_LIBRARY: { id: string; title: string }[] = [
+    { id: "ay0nwmlCmsw", title: "JOE ROGAN — DISCIPLINE" },
+    { id: "JFi29OUdWIA", title: "You Vs. You" },
+    { id: "LMMXBOJm0Kw", title: "Let the Man be born" },
+    { id: "yNOWamiFNm4", title: "Testosterone" },
 ];
+
+const getRandomVideoSet = () => {
+    const shuffled = [...VIDEO_LIBRARY].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, 3);
+};
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -155,7 +162,7 @@ const SetSquares: FC<SetSquaresProps> = ({ total, completed, onToggle }) => (
     </div>
 );
 
-const ExerciseRow: FC<ExerciseRowProps> = ({ exercise, onUpdate, onToggleSet }) => {
+const ExerciseRow: FC<ExerciseRowProps> = ({ exercise, onUpdate, onToggleSet, onRemove }) => {
     const handleNumericChange = (field: "sets" | "reps" | "weight", value: string) => {
         const parsed = Number(value);
         onUpdate(exercise.id, {
@@ -166,7 +173,16 @@ const ExerciseRow: FC<ExerciseRowProps> = ({ exercise, onUpdate, onToggleSet }) 
     };
 
     return (
-        <div className="grid border-b border-gray-100" style={{ gridTemplateColumns: "40px 1fr auto" }}>
+        <div className="grid border-b border-gray-100 relative" style={{ gridTemplateColumns: "40px 1fr auto" }}>
+            <button
+                type="button"
+                onClick={() => onRemove(exercise.id)}
+                aria-label="Remove exercise"
+                className="absolute top-2 right-2 z-10 w-5 h-5 flex items-center justify-center text-gray-400 hover:text-red-500 transition-colors text-xs font-bold leading-none"
+            >
+                ✕
+            </button>
+
             <div
                 aria-hidden="true"
                 className="border-r border-gray-200 flex items-center justify-center text-xs font-bold text-gray-400 py-4"
@@ -234,8 +250,24 @@ const ExerciseRow: FC<ExerciseRowProps> = ({ exercise, onUpdate, onToggleSet }) 
 // ─── VideoPlayer ──────────────────────────────────────────────────────────────
 
 const VideoPlayer: FC = () => {
+    const [videos, setVideos] = useState(() => VIDEO_LIBRARY.slice(0, 3));
     const [activeIdx, setActiveIdx] = useState<number>(0);
-    const video = VIDEOS[activeIdx];
+    const video = videos[activeIdx] ?? videos[0];
+
+    useEffect(() => {
+        setVideos(getRandomVideoSet());
+    }, []);
+
+    const selectVideo = (nextIdx: number) => {
+        if (videos[nextIdx]) {
+            setActiveIdx(nextIdx);
+        }
+    };
+
+    const refreshVideos = () => {
+        setVideos(getRandomVideoSet());
+        setActiveIdx(0);
+    };
 
     // YouTube nocookie embed — autoplay=0 so user initiates play
     const embedSrc =
@@ -262,30 +294,29 @@ const VideoPlayer: FC = () => {
                     className="absolute top-0 left-0 right-0 flex justify-between items-center px-3 pt-2 pointer-events-none z-10"
                 >
                     <div className="flex items-center gap-1.5">
-                        {/* corner cross */}
-                        {/* <div className="relative w-3.5 h-3.5">
-              <div className="absolute top-1/2 left-0 w-full h-px bg-white opacity-30" />
-              <div className="absolute left-1/2 top-0 h-full w-px bg-white opacity-30" />
-            </div> */}
                         <span className="text-white text-opacity-40 text-xs font-mono tracking-widest">
                             MOTIVATIONAL CLIP
                         </span>
                     </div>
-                    {/* <div className="relative w-3.5 h-3.5">
-                        <div className="absolute top-1/2 left-0 w-full h-px bg-white opacity-30" />
-                        <div className="absolute left-1/2 top-0 h-full w-px bg-white opacity-30" />
-                    </div> */}
                 </div>
+
+                <button
+                    type="button"
+                    onClick={refreshVideos}
+                    className="absolute right-2 top-2 z-20 rounded-none border border-white border-opacity-20 bg-black bg-opacity-50 px-2 py-1 text-[10px] font-mono tracking-widest text-white hover:bg-opacity-70"
+                >
+                    NEW
+                </button>
 
                 {/* Clip switcher — bottom strip, above iframe */}
                 <div className="absolute bottom-0 left-0 right-0 flex border-t border-white border-opacity-10 z-10 bg-black bg-opacity-60 backdrop-blur-sm">
-                    {VIDEOS.map((v, i) => (
+                    {videos.map((v, i) => (
                         <button
                             key={v.id}
-                            onClick={() => setActiveIdx(i)}
+                            onClick={() => selectVideo(i)}
                             className={[
                                 "flex-1 py-1.5 text-xs font-mono tracking-widest transition-colors duration-150 truncate px-2",
-                                i < VIDEOS.length - 1 ? "border-r border-white border-opacity-10" : "",
+                                i < videos.length - 1 ? "border-r border-white border-opacity-10" : "",
                                 i === activeIdx
                                     ? "text-black bg-white bg-opacity-10"
                                     : "text-white text-opacity-30 hover:text-opacity-60",
@@ -428,24 +459,22 @@ const SessionSummary: FC<SessionSummaryProps> = ({
     completionPercent,
     onReset,
 }) => {
-    const rows: { label: string; value: string }[] = [
-        { label: "VOLUME", value: `${totalVol.toLocaleString()} LBS` },
-        { label: "DURATION", value: elapsedStr },
-        { label: "EXERCISES", value: String(exerciseCount) },
-    ];
-
     return (
-        <div className="min-h-screen bg-white flex flex-col items-center justify-center font-mono p-8">
-            <p className="text-xs tracking-widest text-gray-400 mb-4">SESSION COMPLETE</p>
-            <p className="text-6xl font-bold tracking-tighter mb-2">{completedSets}</p>
-            <p className="text-xs tracking-widest text-gray-400 mb-6">SETS LOGGED</p>
+        <div className="min-h-screen bg-white flex flex-col font-mono max-w-sm mx-auto">
+            {/* Header */}
+            <div className="border-b-2 border-black px-4 py-8 bg-black text-white flex flex-col items-center">
+                <p className="text-xs tracking-widest text-gray-300 mb-3">🏆 SESSION COMPLETE</p>
+                <p className="text-7xl font-bold tracking-tighter mb-2">{completedSets}</p>
+                <p className="text-xs tracking-widest text-gray-300">SETS LOGGED</p>
+            </div>
 
-            <div className="w-full max-w-xs mb-6">
-                <div className="flex justify-between text-[10px] tracking-widest text-gray-400 mb-2">
-                    <span>PROGRESS</span>
-                    <span>{completionPercent}%</span>
+            {/* Progress bar */}
+            <div className="border-b border-gray-200 bg-gray-50 px-4 py-4">
+                <div className="flex justify-between text-[10px] tracking-widest text-gray-500 mb-2">
+                    <span>WORKOUT COMPLETION</span>
+                    <span className="font-bold">{completionPercent}%</span>
                 </div>
-                <div className="h-2 bg-gray-100 border border-black overflow-hidden">
+                <div className="h-3 bg-gray-200 border border-black overflow-hidden">
                     <div
                         className="h-full bg-black transition-all duration-300"
                         style={{ width: `${completionPercent}%` }}
@@ -453,22 +482,32 @@ const SessionSummary: FC<SessionSummaryProps> = ({
                 </div>
             </div>
 
-            <dl className="w-full max-w-xs border-t border-b border-black divide-y divide-gray-200">
-                {rows.map(({ label, value }) => (
-                    <div key={label} className="flex justify-between py-3 text-xs tracking-widest">
-                        <dt className="text-gray-400">{label}</dt>
-                        <dd className="font-bold">{value}</dd>
-                    </div>
-                ))}
-            </dl>
+            {/* Stats grid */}
+            <div className="grid grid-cols-3 border-b-2 border-black flex-1">
+                <div className="border-r border-black px-4 py-6 flex flex-col items-center justify-center">
+                    <div className="text-3xl font-bold tracking-tight">{exerciseCount}</div>
+                    <div className="text-[10px] tracking-widest text-gray-400 mt-2">EXERCISES</div>
+                </div>
+                <div className="border-r border-black px-4 py-6 flex flex-col items-center justify-center">
+                    <div className="text-3xl font-bold tracking-tight">{elapsedStr}</div>
+                    <div className="text-[10px] tracking-widest text-gray-400 mt-2">DURATION</div>
+                </div>
+                <div className="px-4 py-6 flex flex-col items-center justify-center">
+                    <div className="text-3xl font-bold tracking-tight">{totalVol.toLocaleString()}</div>
+                    <div className="text-[10px] tracking-widest text-gray-400 mt-2">LBS VOL</div>
+                </div>
+            </div>
 
-            <button
-                type="button"
-                onClick={onReset}
-                className="mt-8 border-2 border-black px-8 py-3 text-xs tracking-widest font-bold hover:bg-black hover:text-white transition-colors"
-            >
-                NEW SESSION
-            </button>
+            {/* Footer buttons */}
+            <div className="border-t-2 border-black flex">
+                <button
+                    type="button"
+                    onClick={onReset}
+                    className="flex-1 py-4 text-xs font-bold tracking-widest bg-black text-white hover:bg-gray-900 transition-colors"
+                >
+                    START NEW SESSION
+                </button>
+            </div>
         </div>
     );
 };
@@ -484,11 +523,25 @@ const ExerciseTracker: FC = () => {
     const [elapsed, setElapsed] = useState<number>(0);
     const [finished, setFinished] = useState<boolean>(false);
     const [isTimerRunning, setIsTimerRunning] = useState<boolean>(false);
+    const startTimeRef = useRef<number | null>(null);
+    const pausedElapsedRef = useRef<number>(0);
 
     useEffect(() => {
-        if (!isTimerRunning) return;
+        if (!isTimerRunning) {
+            if (startTimeRef.current !== null) {
+                pausedElapsedRef.current = Math.floor((Date.now() - startTimeRef.current) / 1000);
+                startTimeRef.current = null;
+            }
+            return;
+        }
 
-        const timer = window.setInterval(() => setElapsed((s) => s + 1), 1000);
+        // Starting the timer - adjust for any previously paused time
+        startTimeRef.current = Date.now() - pausedElapsedRef.current * 1000;
+
+        const timer = window.setInterval(() => {
+            setElapsed(Math.floor((Date.now() - startTimeRef.current!) / 1000));
+        }, 1000);
+
         return () => window.clearInterval(timer);
     }, [isTimerRunning]);
 
@@ -567,12 +620,18 @@ const ExerciseTracker: FC = () => {
         setExercises((prev) => [exercise, ...prev]);
     }, []);
 
+    const removeExercise = useCallback((exerciseId: number): void => {
+        setExercises((prev) => prev.filter((ex) => ex.id !== exerciseId));
+    }, []);
+
     const handleReset = useCallback((): void => {
         const nextWorkout = workoutTemplates[selectedBodyPart];
         setFinished(false);
         setExercises(nextWorkout.exercises.map((exercise) => ({ ...exercise })));
         setElapsed(0);
         setIsTimerRunning(false);
+        startTimeRef.current = null;
+        pausedElapsedRef.current = 0;
     }, [selectedBodyPart]);
 
     const handleFinish = useCallback((): void => {
@@ -583,6 +642,17 @@ const ExerciseTracker: FC = () => {
     const toggleTimer = useCallback((): void => {
         setIsTimerRunning((prev) => !prev);
     }, []);
+
+    const stats: StatItem[] = useMemo(
+        () => [
+            { val: exercises.length, key: "LIFTS" },
+            { val: totalSets, key: "SETS" },
+            { val: totalVol.toLocaleString(), key: "LBS VOL" },
+        ],
+        [exercises.length, totalSets, totalVol],
+    );
+
+    const workoutLabel = workoutTemplates[selectedBodyPart].label;
 
     if (finished) {
         return (
@@ -596,17 +666,6 @@ const ExerciseTracker: FC = () => {
             />
         );
     }
-
-    const stats: StatItem[] = useMemo(
-        () => [
-            { val: exercises.length, key: "LIFTS" },
-            { val: totalSets, key: "SETS" },
-            { val: totalVol.toLocaleString(), key: "LBS VOL" },
-        ],
-        [exercises.length, totalSets, totalVol],
-    );
-
-    const workoutLabel = workoutTemplates[selectedBodyPart].label;
 
     return (
         <div className="min-h-screen bg-white font-mono flex flex-col max-w-sm mx-auto">
@@ -689,6 +748,7 @@ const ExerciseTracker: FC = () => {
                             exercise={ex}
                             onUpdate={updateExercise}
                             onToggleSet={toggleSet}
+                            onRemove={removeExercise}
                         />
                     </li>
                 ))}

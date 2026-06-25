@@ -9,7 +9,6 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
 import { Route as TrainingHomeRouteImport } from './routes/training/home'
 import { Route as ApiResumeChatRouteImport } from './routes/api.resume-chat'
 import { Route as DemoStartServerFuncsRouteImport } from './routes/demo/start.server-funcs'
@@ -20,11 +19,6 @@ import { Route as DemoStartSsrSpaModeRouteImport } from './routes/demo/start.ssr
 import { Route as DemoStartSsrFullSsrRouteImport } from './routes/demo/start.ssr.full-ssr'
 import { Route as DemoStartSsrDataOnlyRouteImport } from './routes/demo/start.ssr.data-only'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const TrainingHomeRoute = TrainingHomeRouteImport.update({
   id: '/training/home',
   path: '/training/home',
@@ -72,7 +66,6 @@ const DemoStartSsrDataOnlyRoute = DemoStartSsrDataOnlyRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
   '/api/resume-chat': typeof ApiResumeChatRoute
   '/training/home': typeof TrainingHomeRoute
   '/demo/api/names': typeof DemoApiNamesRoute
@@ -84,7 +77,6 @@ export interface FileRoutesByFullPath {
   '/demo/start/ssr/': typeof DemoStartSsrIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/api/resume-chat': typeof ApiResumeChatRoute
   '/training/home': typeof TrainingHomeRoute
   '/demo/api/names': typeof DemoApiNamesRoute
@@ -97,7 +89,6 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
   '/api/resume-chat': typeof ApiResumeChatRoute
   '/training/home': typeof TrainingHomeRoute
   '/demo/api/names': typeof DemoApiNamesRoute
@@ -111,7 +102,6 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
     | '/api/resume-chat'
     | '/training/home'
     | '/demo/api/names'
@@ -123,7 +113,6 @@ export interface FileRouteTypes {
     | '/demo/start/ssr/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/api/resume-chat'
     | '/training/home'
     | '/demo/api/names'
@@ -135,7 +124,6 @@ export interface FileRouteTypes {
     | '/demo/start/ssr'
   id:
     | '__root__'
-    | '/'
     | '/api/resume-chat'
     | '/training/home'
     | '/demo/api/names'
@@ -148,7 +136,6 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
   ApiResumeChatRoute: typeof ApiResumeChatRoute
   TrainingHomeRoute: typeof TrainingHomeRoute
   DemoApiNamesRoute: typeof DemoApiNamesRoute
@@ -162,13 +149,6 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/training/home': {
       id: '/training/home'
       path: '/training/home'
@@ -236,7 +216,6 @@ declare module '@tanstack/react-router' {
 }
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
   ApiResumeChatRoute: ApiResumeChatRoute,
   TrainingHomeRoute: TrainingHomeRoute,
   DemoApiNamesRoute: DemoApiNamesRoute,

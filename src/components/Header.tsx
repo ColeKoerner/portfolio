@@ -1,25 +1,44 @@
 import { Link } from '@tanstack/react-router'
 
 import ResumeAssistantButton from './ResumeAssistantButton'
+import { useAuth } from '../lib/auth'
 
 import { useState } from 'react'
 import {
-  ChevronDown,
-  ChevronRight,
+  // ChevronDown,
+  // ChevronRight,
   Dumbbell,
-  Home,
+  // Home,
   Menu,
-  Network,
-  SquareFunction,
-  StickyNote,
+  // Network,
+  // SquareFunction,
+  //StickyNote,
   X,
 } from 'lucide-react'
 
 export default function Header() {
+  const { user, login, logout } = useAuth()
   const [isOpen, setIsOpen] = useState(false)
-  const [groupedExpanded, setGroupedExpanded] = useState<
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [error, setError] = useState('')
+  /* const [groupedExpanded, setGroupedExpanded] = useState<
     Record<string, boolean>
-  >({})
+  >({}) */
+
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+
+    const succeeded = login(email, password)
+
+    if (!succeeded) {
+      setError('Please enter both email and password.')
+      return
+    }
+
+    setError('')
+    setPassword('')
+  }
 
   return (
     <>
@@ -58,7 +77,7 @@ export default function Header() {
         </div>
 
         <nav className="flex-1 p-4 overflow-y-auto">
-          <Link
+          {/* <Link
             to="/"
             onClick={() => setIsOpen(false)}
             className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-800 transition-colors mb-2"
@@ -69,7 +88,7 @@ export default function Header() {
           >
             <Home size={20} />
             <span className="font-medium">Home</span>
-          </Link>
+          </Link> */}
 
           {/* Demo Links Start */}
 
@@ -86,7 +105,7 @@ export default function Header() {
             <span className="font-medium">Training</span>
           </Link>
 
-          <Link
+          {/* <Link
             to="/demo/start/server-funcs"
             onClick={() => setIsOpen(false)}
             className="flex items-center gap-3 p-3 rounded-lg hover:bg-gray-800 transition-colors mb-2"
@@ -182,12 +201,57 @@ export default function Header() {
                 <span className="font-medium">Data Only</span>
               </Link>
             </div>
-          )}
+          )} */}
 
           {/* Demo Links End */}
         </nav>
 
         <div className="p-4 border-t border-gray-700 bg-gray-800 flex flex-col gap-2">
+          {user ? (
+            <div className="rounded-lg border border-gray-700 bg-gray-900 p-3 text-sm text-gray-200">
+              <p className="font-medium">Signed in as {user.email}</p>
+              <button
+                type="button"
+                onClick={() => {
+                  logout()
+                  setIsOpen(false)
+                }}
+                className="mt-2 w-full rounded-md bg-red-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-red-700"
+              >
+                Log out
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="flex flex-col gap-2 rounded-lg border border-gray-700 bg-gray-900 p-3 text-sm text-gray-200">
+              <label className="flex flex-col gap-1">
+                <span className="text-xs uppercase tracking-[0.2em] text-gray-400">Email</span>
+                <input
+                  aria-label="Email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  className="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-white outline-none focus:border-cyan-500"
+                />
+              </label>
+              <label className="flex flex-col gap-1">
+                <span className="text-xs uppercase tracking-[0.2em] text-gray-400">Password</span>
+                <input
+                  aria-label="Password"
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className="rounded-md border border-gray-700 bg-gray-800 px-3 py-2 text-white outline-none focus:border-cyan-500"
+                />
+              </label>
+              {error ? <p className="text-xs text-red-400">{error}</p> : null}
+              <button
+                type="submit"
+                className="rounded-md bg-cyan-600 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-cyan-700"
+              >
+                Log in
+              </button>
+            </form>
+          )}
           <ResumeAssistantButton />
         </div>
       </aside>
