@@ -9,7 +9,10 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as WorkoutRouteImport } from './routes/workout'
+import { Route as NutritionRouteImport } from './routes/nutrition'
 import { Route as TrainingHomeRouteImport } from './routes/training/home'
+import { Route as GameHomeRouteImport } from './routes/game/home'
 import { Route as ApiResumeChatRouteImport } from './routes/api.resume-chat'
 import { Route as DemoStartServerFuncsRouteImport } from './routes/demo/start.server-funcs'
 import { Route as DemoStartApiRequestRouteImport } from './routes/demo/start.api-request'
@@ -19,9 +22,24 @@ import { Route as DemoStartSsrSpaModeRouteImport } from './routes/demo/start.ssr
 import { Route as DemoStartSsrFullSsrRouteImport } from './routes/demo/start.ssr.full-ssr'
 import { Route as DemoStartSsrDataOnlyRouteImport } from './routes/demo/start.ssr.data-only'
 
+const WorkoutRoute = WorkoutRouteImport.update({
+  id: '/workout',
+  path: '/workout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NutritionRoute = NutritionRouteImport.update({
+  id: '/nutrition',
+  path: '/nutrition',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const TrainingHomeRoute = TrainingHomeRouteImport.update({
   id: '/training/home',
   path: '/training/home',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GameHomeRoute = GameHomeRouteImport.update({
+  id: '/game/home',
+  path: '/game/home',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiResumeChatRoute = ApiResumeChatRouteImport.update({
@@ -66,7 +84,10 @@ const DemoStartSsrDataOnlyRoute = DemoStartSsrDataOnlyRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/nutrition': typeof NutritionRoute
+  '/workout': typeof WorkoutRoute
   '/api/resume-chat': typeof ApiResumeChatRoute
+  '/game/home': typeof GameHomeRoute
   '/training/home': typeof TrainingHomeRoute
   '/demo/api/names': typeof DemoApiNamesRoute
   '/demo/start/api-request': typeof DemoStartApiRequestRoute
@@ -77,7 +98,10 @@ export interface FileRoutesByFullPath {
   '/demo/start/ssr/': typeof DemoStartSsrIndexRoute
 }
 export interface FileRoutesByTo {
+  '/nutrition': typeof NutritionRoute
+  '/workout': typeof WorkoutRoute
   '/api/resume-chat': typeof ApiResumeChatRoute
+  '/game/home': typeof GameHomeRoute
   '/training/home': typeof TrainingHomeRoute
   '/demo/api/names': typeof DemoApiNamesRoute
   '/demo/start/api-request': typeof DemoStartApiRequestRoute
@@ -89,7 +113,10 @@ export interface FileRoutesByTo {
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/nutrition': typeof NutritionRoute
+  '/workout': typeof WorkoutRoute
   '/api/resume-chat': typeof ApiResumeChatRoute
+  '/game/home': typeof GameHomeRoute
   '/training/home': typeof TrainingHomeRoute
   '/demo/api/names': typeof DemoApiNamesRoute
   '/demo/start/api-request': typeof DemoStartApiRequestRoute
@@ -102,7 +129,10 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
+    | '/nutrition'
+    | '/workout'
     | '/api/resume-chat'
+    | '/game/home'
     | '/training/home'
     | '/demo/api/names'
     | '/demo/start/api-request'
@@ -113,7 +143,10 @@ export interface FileRouteTypes {
     | '/demo/start/ssr/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/nutrition'
+    | '/workout'
     | '/api/resume-chat'
+    | '/game/home'
     | '/training/home'
     | '/demo/api/names'
     | '/demo/start/api-request'
@@ -124,7 +157,10 @@ export interface FileRouteTypes {
     | '/demo/start/ssr'
   id:
     | '__root__'
+    | '/nutrition'
+    | '/workout'
     | '/api/resume-chat'
+    | '/game/home'
     | '/training/home'
     | '/demo/api/names'
     | '/demo/start/api-request'
@@ -136,7 +172,10 @@ export interface FileRouteTypes {
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  NutritionRoute: typeof NutritionRoute
+  WorkoutRoute: typeof WorkoutRoute
   ApiResumeChatRoute: typeof ApiResumeChatRoute
+  GameHomeRoute: typeof GameHomeRoute
   TrainingHomeRoute: typeof TrainingHomeRoute
   DemoApiNamesRoute: typeof DemoApiNamesRoute
   DemoStartApiRequestRoute: typeof DemoStartApiRequestRoute
@@ -149,11 +188,32 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/workout': {
+      id: '/workout'
+      path: '/workout'
+      fullPath: '/workout'
+      preLoaderRoute: typeof WorkoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/nutrition': {
+      id: '/nutrition'
+      path: '/nutrition'
+      fullPath: '/nutrition'
+      preLoaderRoute: typeof NutritionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/training/home': {
       id: '/training/home'
       path: '/training/home'
       fullPath: '/training/home'
       preLoaderRoute: typeof TrainingHomeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/game/home': {
+      id: '/game/home'
+      path: '/game/home'
+      fullPath: '/game/home'
+      preLoaderRoute: typeof GameHomeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/resume-chat': {
@@ -216,7 +276,10 @@ declare module '@tanstack/react-router' {
 }
 
 const rootRouteChildren: RootRouteChildren = {
+  NutritionRoute: NutritionRoute,
+  WorkoutRoute: WorkoutRoute,
   ApiResumeChatRoute: ApiResumeChatRoute,
+  GameHomeRoute: GameHomeRoute,
   TrainingHomeRoute: TrainingHomeRoute,
   DemoApiNamesRoute: DemoApiNamesRoute,
   DemoStartApiRequestRoute: DemoStartApiRequestRoute,

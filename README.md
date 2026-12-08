@@ -13,6 +13,12 @@ npm run dev
 
 To build this application for production:
 
+Netlify:
+```bash
+npx netlify deploy --prod
+```
+
+Local:
 ```bash
 npm run build
 ```

@@ -26,6 +26,8 @@ interface Exercise {
     reps: number;
     weight: number;
     completedSets: number;
+    supersetGroup?: number | null;
+    notes?: string[];
 }
 
 interface SetSquaresProps {
@@ -47,6 +49,21 @@ interface AddExerciseModalProps {
 }
 
 type BodyPart = "Chest" | "Arms" | "Legs" | "Back" | "Shoulders";
+type WorkoutDifficulty = "Beginner" | "Intermediate" | "Expert";
+
+type WorkoutTemplate = {
+    label: string;
+    exercises: Exercise[];
+};
+
+type DifficultyConfig = {
+    label: string;
+    summary: string;
+    principles: string[];
+    setsDelta: number;
+    repsDelta: number;
+    weightMultiplier: number;
+};
 
 type StatItem = {
     val: number | string;
@@ -71,55 +88,142 @@ const BODY_PART_OPTIONS: BodyPart[] = [
     "Shoulders",
 ];
 
-const workoutTemplates: Record<BodyPart, { label: string; exercises: Exercise[] }> = {
-    Chest: {
-        label: "CHEST / TRICEPS — WORKOUT B",
-        exercises: [
-            { id: 1, name: "BENCH PRESS", sets: 3, reps: 8, weight: 185, completedSets: 0 },
-            { id: 2, name: "SKULL CRUSHERS", sets: 3, reps: 10, weight: 75, completedSets: 0 },
-            { id: 3, name: "CABLE FLYES", sets: 3, reps: 12, weight: 40, completedSets: 0 },
-            { id: 4, name: "DIP MACHINE", sets: 3, reps: 10, weight: 110, completedSets: 0 },
-        ],
+const WORKOUT_DIFFICULTIES: WorkoutDifficulty[] = [
+    "Beginner",
+    "Intermediate",
+    "Expert",
+];
+
+const BODY_PART_LABELS: Record<BodyPart, string> = {
+    Chest: "CHEST / TRICEPS",
+    Arms: "ARMS",
+    Legs: "LEGS",
+    Back: "BACK",
+    Shoulders: "SHOULDERS",
+};
+
+const DIFFICULTY_CONFIG: Record<WorkoutDifficulty, DifficultyConfig> = {
+    Beginner: {
+        label: "BEGINNER",
+        summary: "Foundation-focused work with straight sets and tempo control.",
+        principles: ["Straight sets", "Controlled tempo", "Steady pacing"],
+        setsDelta: -1,
+        repsDelta: 2,
+        weightMultiplier: 0.8,
     },
-    Arms: {
-        label: "ARMS — WORKOUT A",
-        exercises: [
-            { id: 1, name: "BARBELL CURL", sets: 4, reps: 10, weight: 65, completedSets: 0 },
-            { id: 2, name: "TRICEP PUSHDOWN", sets: 4, reps: 12, weight: 50, completedSets: 0 },
-            { id: 3, name: "HAMMER CURL", sets: 3, reps: 12, weight: 35, completedSets: 0 },
-            { id: 4, name: "OVERHEAD TRICEP EXTENSION", sets: 3, reps: 10, weight: 30, completedSets: 0 },
-        ],
+    Intermediate: {
+        label: "INTERMEDIATE",
+        summary: "Adds pyramidization with progressively heavier loads.",
+        principles: ["Pyramidization", "Progressive loading", "Controlled eccentrics"],
+        setsDelta: 0,
+        repsDelta: 0,
+        weightMultiplier: 1.05,
     },
-    Legs: {
-        label: "LEGS — WORKOUT C",
-        exercises: [
-            { id: 1, name: "SQUAT", sets: 4, reps: 6, weight: 225, completedSets: 0 },
-            { id: 2, name: "ROMANIAN DEADLIFT", sets: 3, reps: 8, weight: 185, completedSets: 0 },
-            { id: 3, name: "LEG PRESS", sets: 3, reps: 10, weight: 260, completedSets: 0 },
-            { id: 4, name: "LUNGES", sets: 3, reps: 12, weight: 40, completedSets: 0 },
-        ],
-    },
-    Back: {
-        label: "BACK — WORKOUT D",
-        exercises: [
-            { id: 1, name: "PULL UPS", sets: 4, reps: 8, weight: 0, completedSets: 0 },
-            { id: 2, name: "ROW", sets: 4, reps: 10, weight: 115, completedSets: 0 },
-            { id: 3, name: "LAT PULLDOWN", sets: 3, reps: 10, weight: 90, completedSets: 0 },
-            { id: 4, name: "SEATED CABLE ROW", sets: 3, reps: 12, weight: 75, completedSets: 0 },
-        ],
-    },
-    Shoulders: {
-        label: "SHOULDERS — WORKOUT E",
-        exercises: [
-            { id: 1, name: "OVERHEAD PRESS", sets: 4, reps: 8, weight: 115, completedSets: 0 },
-            { id: 2, name: "LATERAL RAISES", sets: 3, reps: 12, weight: 25, completedSets: 0 },
-            { id: 3, name: "REAR DELT FLY", sets: 3, reps: 12, weight: 20, completedSets: 0 },
-            { id: 4, name: "FRONT RAISE", sets: 3, reps: 10, weight: 20, completedSets: 0 },
-        ],
+    Expert: {
+        label: "EXPERT",
+        summary: "Uses reverse pyramidization, drop sets, banded resistance, and supersets.",
+        principles: ["Reverse pyramidization", "Drop sets", "Banded resistance", "Supersets"],
+        setsDelta: 1,
+        repsDelta: -2,
+        weightMultiplier: 1.2,
     },
 };
 
-// YouTube video IDs for the motivational clip carousel
+const BASE_WORKOUTS: Record<BodyPart, Array<{ name: string; sets: number; reps: number; weight: number; supersetGroup?: number }>> = {
+    Chest: [
+        { name: "BENCH PRESS", sets: 3, reps: 8, weight: 185, supersetGroup: 1 },
+        { name: "INCLINE DUMBBELL PRESS", sets: 3, reps: 8, weight: 70, supersetGroup: 1 },
+        { name: "MACHINE CHEST PRESS", sets: 3, reps: 10, weight: 160, supersetGroup: 1 },
+        { name: "CABLE FLYES", sets: 3, reps: 12, weight: 40, supersetGroup: 2 },
+        { name: "DUMBBELL FLYES", sets: 3, reps: 12, weight: 50, supersetGroup: 2 },
+        { name: "PEC DECK MACHINE", sets: 3, reps: 12, weight: 100, supersetGroup: 2 },
+        { name: "SKULL CRUSHERS", sets: 3, reps: 10, weight: 75, supersetGroup: 3 },
+        { name: "DIP MACHINE", sets: 3, reps: 10, weight: 110, supersetGroup: 3 },
+        { name: "CLOSE GRIP PRESS", sets: 3, reps: 8, weight: 135, supersetGroup: 3 },
+    ],
+    Arms: [
+        { name: "BARBELL CURL", sets: 4, reps: 10, weight: 65, supersetGroup: 1 },
+        { name: "DUMBBELL CURL", sets: 4, reps: 10, weight: 35, supersetGroup: 1 },
+        { name: "EZ BAR CURL", sets: 4, reps: 10, weight: 75, supersetGroup: 1 },
+        { name: "CABLE CURL", sets: 4, reps: 12, weight: 60, supersetGroup: 1 },
+        { name: "HAMMER CURL", sets: 3, reps: 12, weight: 35, supersetGroup: 2 },
+        { name: "TRICEP PUSHDOWN", sets: 4, reps: 12, weight: 50, supersetGroup: 3 },
+        { name: "OVERHEAD TRICEP EXTENSION", sets: 3, reps: 10, weight: 30, supersetGroup: 3 },
+        { name: "ROPE PUSHDOWN", sets: 3, reps: 12, weight: 55, supersetGroup: 3 },
+        { name: "DIPS", sets: 3, reps: 8, weight: 0, supersetGroup: 3 },
+    ],
+    Legs: [
+        { name: "BARBELL SQUAT", sets: 4, reps: 6, weight: 225, supersetGroup: 1 },
+        { name: "GOBLET SQUAT", sets: 4, reps: 10, weight: 50, supersetGroup: 1 },
+        { name: "LEG PRESS", sets: 4, reps: 10, weight: 260, supersetGroup: 1 },
+        { name: "SMITH MACHINE SQUAT", sets: 4, reps: 8, weight: 200, supersetGroup: 1 },
+        { name: "ROMANIAN DEADLIFT", sets: 3, reps: 8, weight: 185, supersetGroup: 2 },
+        { name: "DEADLIFT", sets: 3, reps: 5, weight: 225, supersetGroup: 2 },
+        { name: "LEG CURL MACHINE", sets: 3, reps: 12, weight: 120, supersetGroup: 2 },
+        { name: "LYING LEG CURL", sets: 3, reps: 12, weight: 100, supersetGroup: 2 },
+        { name: "LUNGES", sets: 3, reps: 12, weight: 40, supersetGroup: 3 },
+        { name: "LEG EXTENSION", sets: 3, reps: 12, weight: 140, supersetGroup: 3 },
+    ],
+    Back: [
+        { name: "PULL UPS", sets: 4, reps: 8, weight: 0, supersetGroup: 1 },
+        { name: "LAT PULLDOWN", sets: 4, reps: 10, weight: 90, supersetGroup: 1 },
+        { name: "ASSISTED PULL UPS", sets: 4, reps: 10, weight: -50, supersetGroup: 1 },
+        { name: "WIDE GRIP PULLDOWN", sets: 4, reps: 10, weight: 100, supersetGroup: 1 },
+        { name: "BARBELL ROW", sets: 4, reps: 8, weight: 185, supersetGroup: 2 },
+        { name: "DUMBBELL ROW", sets: 4, reps: 10, weight: 80, supersetGroup: 2 },
+        { name: "MACHINE ROW", sets: 4, reps: 10, weight: 160, supersetGroup: 2 },
+        { name: "SEATED CABLE ROW", sets: 3, reps: 12, weight: 75, supersetGroup: 2 },
+        { name: "FACE PULLS", sets: 3, reps: 15, weight: 30, supersetGroup: 3 },
+    ],
+    Shoulders: [
+        { name: "BARBELL OVERHEAD PRESS", sets: 4, reps: 8, weight: 115, supersetGroup: 1 },
+        { name: "DUMBBELL OVERHEAD PRESS", sets: 4, reps: 8, weight: 50, supersetGroup: 1 },
+        { name: "SMITH MACHINE PRESS", sets: 4, reps: 8, weight: 135, supersetGroup: 1 },
+        { name: "MACHINE SHOULDER PRESS", sets: 4, reps: 10, weight: 140, supersetGroup: 1 },
+        { name: "LATERAL RAISES", sets: 3, reps: 12, weight: 25, supersetGroup: 2 },
+        { name: "CABLE LATERAL RAISE", sets: 3, reps: 12, weight: 20, supersetGroup: 2 },
+        { name: "MACHINE LATERAL RAISE", sets: 3, reps: 12, weight: 100, supersetGroup: 2 },
+        { name: "REAR DELT FLY", sets: 3, reps: 12, weight: 20, supersetGroup: 3 },
+        { name: "REVERSE PEC DECK", sets: 3, reps: 12, weight: 90, supersetGroup: 3 },
+        { name: "FRONT RAISE", sets: 3, reps: 10, weight: 20, supersetGroup: 3 },
+    ],
+};
+
+const getRandomExercises = (bodyPart: BodyPart, count: number = 4): Array<{ name: string; sets: number; reps: number; weight: number; supersetGroup?: number }> => {
+    const exercises = BASE_WORKOUTS[bodyPart];
+    const shuffled = [...exercises].sort(() => Math.random() - 0.5);
+    return shuffled.slice(0, count);
+};
+
+const workoutTemplates: Record<BodyPart, Record<WorkoutDifficulty, WorkoutTemplate>> = Object.fromEntries(
+    BODY_PART_OPTIONS.map((bodyPart) => [
+        bodyPart,
+        Object.fromEntries(
+            WORKOUT_DIFFICULTIES.map((difficulty) => {
+                const config = DIFFICULTY_CONFIG[difficulty];
+                const selectedExercises = getRandomExercises(bodyPart, 4);
+                return [
+                    difficulty,
+                    {
+                        label: `${BODY_PART_LABELS[bodyPart]} — ${config.label}`,
+                        exercises: selectedExercises.map((template, index) => ({
+                            id: index + 1,
+                            name: template.name,
+                            sets: Math.max(2, template.sets + config.setsDelta),
+                            reps: Math.max(6, template.reps + config.repsDelta),
+                            weight: Math.round(template.weight * config.weightMultiplier),
+                            completedSets: 0,
+                            supersetGroup: template.supersetGroup,
+                            notes: config.principles,
+                        })),
+                    },
+                ];
+            }),
+        ),
+    ]),
+) as Record<BodyPart, Record<WorkoutDifficulty, WorkoutTemplate>>;
+
+// YouTube video IDs for the motivational clip player
 const VIDEO_LIBRARY: { id: string; title: string }[] = [
     { id: "ay0nwmlCmsw", title: "JOE ROGAN — DISCIPLINE" },
     { id: "JFi29OUdWIA", title: "You Vs. You" },
@@ -127,9 +231,11 @@ const VIDEO_LIBRARY: { id: string; title: string }[] = [
     { id: "yNOWamiFNm4", title: "Testosterone" },
 ];
 
-const getRandomVideoSet = () => {
-    const shuffled = [...VIDEO_LIBRARY].sort(() => Math.random() - 0.5);
-    return shuffled.slice(0, 3);
+const getRandomVideo = (excludeId?: string) => {
+    const availableVideos = excludeId
+        ? VIDEO_LIBRARY.filter((video) => video.id !== excludeId)
+        : VIDEO_LIBRARY;
+    return availableVideos[Math.floor(Math.random() * availableVideos.length)];
 };
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -191,6 +297,22 @@ const ExerciseRow: FC<ExerciseRowProps> = ({ exercise, onUpdate, onToggleSet, on
             </div>
 
             <div className="px-4 py-3.5">
+                {exercise.supersetGroup ? (
+                    <label className="flex items-center gap-1 text-[10px] tracking-[0.2em] text-gray-500">
+                        <span>SUPERSET</span>
+                        <select
+                            aria-label={`Superset group for ${exercise.name}`}
+                            value={exercise.supersetGroup ?? ""}
+                            onChange={(e) => onUpdate(exercise.id, { supersetGroup: e.target.value ? Number(e.target.value) : null })}
+                            className="bg-transparent outline-none text-gray-700"
+                        >
+                            <option value="">NONE</option>
+                            <option value="1">1</option>
+                            <option value="2">2</option>
+                            <option value="3">3</option>
+                        </select>
+                    </label>
+                ) : null}
                 <input
                     type="text"
                     value={exercise.name}
@@ -230,6 +352,18 @@ const ExerciseRow: FC<ExerciseRowProps> = ({ exercise, onUpdate, onToggleSet, on
                         onToggle={(i) => onToggleSet(exercise.id, i)}
                     />
                 </div>
+                {exercise.notes?.length ? (
+                    <div className="mt-2 flex flex-wrap gap-1">
+                        {exercise.notes.map((note) => (
+                            <span
+                                key={note}
+                                className="rounded-full border border-gray-200 bg-gray-50 px-2 py-0.5 text-[10px] uppercase tracking-[0.2em] text-gray-500"
+                            >
+                                {note}
+                            </span>
+                        ))}
+                    </div>
+                ) : null}
             </div>
 
             <div className="border-l border-gray-200 flex flex-col items-end justify-center px-4 py-3.5 gap-1.5">
@@ -250,29 +384,11 @@ const ExerciseRow: FC<ExerciseRowProps> = ({ exercise, onUpdate, onToggleSet, on
 // ─── VideoPlayer ──────────────────────────────────────────────────────────────
 
 const VideoPlayer: FC = () => {
-    const [videos, setVideos] = useState(() => VIDEO_LIBRARY.slice(0, 3));
-    const [activeIdx, setActiveIdx] = useState<number>(0);
-    const video = videos[activeIdx] ?? videos[0];
+    const [video, setVideo] = useState(() => getRandomVideo());
 
-    useEffect(() => {
-        setVideos(getRandomVideoSet());
-    }, []);
-
-    const selectVideo = (nextIdx: number) => {
-        if (videos[nextIdx]) {
-            setActiveIdx(nextIdx);
-        }
-    };
-
-    const refreshVideos = () => {
-        setVideos(getRandomVideoSet());
-        setActiveIdx(0);
-    };
-
-    // YouTube nocookie embed — autoplay=0 so user initiates play
     const embedSrc =
         `https://www.youtube-nocookie.com/embed/${video.id}` +
-        `?rel=0&modestbranding=1&color=white`;
+        `?rel=0&modestbranding=1&color=white&autoplay=1`;
 
     return (
         <div className="w-full bg-black" style={{ height: 236 }}>
@@ -302,30 +418,11 @@ const VideoPlayer: FC = () => {
 
                 <button
                     type="button"
-                    onClick={refreshVideos}
-                    className="absolute right-2 top-2 z-20 rounded-none border border-white border-opacity-20 bg-black bg-opacity-50 px-2 py-1 text-[10px] font-mono tracking-widest text-white hover:bg-opacity-70"
+                    onClick={() => setVideo((currentVideo) => getRandomVideo(currentVideo.id))}
+                    className="absolute bottom-0 left-0 right-0 z-20 border-t border-white border-opacity-10 bg-black bg-opacity-60 py-1.5 text-xs font-mono tracking-widest text-white backdrop-blur-sm hover:bg-opacity-80"
                 >
-                    NEW
+                    NEXT SONG
                 </button>
-
-                {/* Clip switcher — bottom strip, above iframe */}
-                <div className="absolute bottom-0 left-0 right-0 flex border-t border-white border-opacity-10 z-10 bg-black bg-opacity-60 backdrop-blur-sm">
-                    {videos.map((v, i) => (
-                        <button
-                            key={v.id}
-                            onClick={() => selectVideo(i)}
-                            className={[
-                                "flex-1 py-1.5 text-xs font-mono tracking-widest transition-colors duration-150 truncate px-2",
-                                i < videos.length - 1 ? "border-r border-white border-opacity-10" : "",
-                                i === activeIdx
-                                    ? "text-black bg-white bg-opacity-10"
-                                    : "text-white text-opacity-30 hover:text-opacity-60",
-                            ].join(" ")}
-                        >
-                            EP.{i + 1}
-                        </button>
-                    ))}
-                </div>
             </div>
         </div>
     );
@@ -338,6 +435,7 @@ const AddExerciseModal: FC<AddExerciseModalProps> = ({ onAdd, onClose }) => {
     const [sets, setSets] = useState<string>("3");
     const [reps, setReps] = useState<string>("10");
     const [weight, setWeight] = useState<string>("100");
+    const [supersetGroup, setSupersetGroup] = useState<string>("");
     const nameInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
@@ -358,6 +456,7 @@ const AddExerciseModal: FC<AddExerciseModalProps> = ({ onAdd, onClose }) => {
         { label: "SETS", val: sets, set: setSets, type: "number", placeholder: "3" },
         { label: "REPS", val: reps, set: setReps, type: "number", placeholder: "10" },
         { label: "WEIGHT (LBS)", val: weight, set: setWeight, type: "number", placeholder: "100" },
+        { label: "SUPERSET GROUP (OPTIONAL)", val: supersetGroup, set: setSupersetGroup, type: "number", placeholder: "1" },
     ];
 
     const handleSubmit = (): void => {
@@ -374,6 +473,7 @@ const AddExerciseModal: FC<AddExerciseModalProps> = ({ onAdd, onClose }) => {
             reps: parseInt(reps, 10) || 10,
             weight: parseInt(weight, 10) || 0,
             completedSets: 0,
+            supersetGroup: supersetGroup ? parseInt(supersetGroup, 10) : null,
         });
         onClose();
     };
@@ -516,8 +616,9 @@ const SessionSummary: FC<SessionSummaryProps> = ({
 
 const ExerciseTracker: FC = () => {
     const [selectedBodyPart, setSelectedBodyPart] = useState<BodyPart>("Chest");
+    const [selectedDifficulty, setSelectedDifficulty] = useState<WorkoutDifficulty>("Intermediate");
     const [exercises, setExercises] = useState<Exercise[]>(
-        workoutTemplates.Chest.exercises,
+        workoutTemplates.Chest.Intermediate.exercises,
     );
     const [showModal, setShowModal] = useState<boolean>(false);
     const [elapsed, setElapsed] = useState<number>(0);
@@ -546,12 +647,12 @@ const ExerciseTracker: FC = () => {
     }, [isTimerRunning]);
 
     useEffect(() => {
-        const nextWorkout = workoutTemplates[selectedBodyPart];
+        const nextWorkout = workoutTemplates[selectedBodyPart][selectedDifficulty];
         setExercises(nextWorkout.exercises.map((exercise) => ({ ...exercise })));
         setElapsed(0);
         setFinished(false);
         setIsTimerRunning(false);
-    }, [selectedBodyPart]);
+    }, [selectedBodyPart, selectedDifficulty]);
 
     const totalSets = useMemo(
         () => exercises.reduce((acc, ex) => acc + ex.sets, 0),
@@ -625,14 +726,14 @@ const ExerciseTracker: FC = () => {
     }, []);
 
     const handleReset = useCallback((): void => {
-        const nextWorkout = workoutTemplates[selectedBodyPart];
+        const nextWorkout = workoutTemplates[selectedBodyPart][selectedDifficulty];
         setFinished(false);
         setExercises(nextWorkout.exercises.map((exercise) => ({ ...exercise })));
         setElapsed(0);
         setIsTimerRunning(false);
         startTimeRef.current = null;
         pausedElapsedRef.current = 0;
-    }, [selectedBodyPart]);
+    }, [selectedBodyPart, selectedDifficulty]);
 
     const handleFinish = useCallback((): void => {
         setFinished(true);
@@ -652,7 +753,8 @@ const ExerciseTracker: FC = () => {
         [exercises.length, totalSets, totalVol],
     );
 
-    const workoutLabel = workoutTemplates[selectedBodyPart].label;
+    const workoutLabel = workoutTemplates[selectedBodyPart][selectedDifficulty].label;
+    const difficultyConfig = DIFFICULTY_CONFIG[selectedDifficulty];
 
     if (finished) {
         return (
@@ -696,6 +798,28 @@ const ExerciseTracker: FC = () => {
                 </div>
             </div>
 
+            {/* Difficulty selector */}
+            <div className="border-b border-gray-200 bg-gray-50 px-3 py-3">
+                <div className="text-[10px] tracking-widest text-gray-500 mb-2">LEVEL</div>
+                <div className="flex gap-1.5 overflow-x-auto pb-1">
+                    {WORKOUT_DIFFICULTIES.map((difficulty) => (
+                        <button
+                            key={difficulty}
+                            type="button"
+                            onClick={() => setSelectedDifficulty(difficulty)}
+                            className={[
+                                "px-3 py-1.5 text-[10px] tracking-widest transition-colors whitespace-nowrap",
+                                selectedDifficulty === difficulty
+                                    ? "bg-black text-white"
+                                    : "bg-white text-gray-600 border border-gray-200 hover:bg-gray-100",
+                            ].join(" ")}
+                        >
+                            {difficulty}
+                        </button>
+                    ))}
+                </div>
+            </div>
+
             {/* Stats header */}
             <div className="grid grid-cols-3 border-b-2 border-black">
                 {stats.map(({ val, key }, i) => (
@@ -721,22 +845,37 @@ const ExerciseTracker: FC = () => {
             </div>
 
             {/* Workout label row */}
-            <div className="flex justify-between items-center px-4 py-2.5 border-b border-gray-200 bg-gray-50">
-                <span className="text-xs tracking-widest text-gray-500">{workoutLabel}</span>
-                <div className="flex items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={toggleTimer}
-                        className="text-[10px] tracking-widest font-bold underline-offset-2 hover:underline"
-                    >
-                        {isTimerRunning ? "PAUSE" : "START"}
-                    </button>
-                    <time
-                        aria-label={`Elapsed: ${elapsedStr}`}
-                        className="text-xs tracking-widest text-gray-400 tabular-nums"
-                    >
-                        {elapsedStr}
-                    </time>
+            <div className="px-4 py-2.5 border-b border-gray-200 bg-gray-50">
+                <div className="flex justify-between items-center gap-2">
+                    <span className="text-xs tracking-widest text-gray-500">{workoutLabel}</span>
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={toggleTimer}
+                            className="text-[10px] tracking-widest font-bold underline-offset-2 hover:underline"
+                        >
+                            {isTimerRunning ? "PAUSE" : "START"}
+                        </button>
+                        <time
+                            aria-label={`Elapsed: ${elapsedStr}`}
+                            className="text-xs tracking-widest text-gray-400 tabular-nums"
+                        >
+                            {elapsedStr}
+                        </time>
+                    </div>
+                </div>
+                <div className="mt-2 text-[10px] tracking-[0.2em] text-gray-600">
+                    {difficultyConfig.summary}
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                    {difficultyConfig.principles.map((principle) => (
+                        <span
+                            key={principle}
+                            className="rounded-full border border-gray-300 bg-white px-2 py-0.5 text-[9px] uppercase tracking-[0.24em] text-gray-600"
+                        >
+                            {principle}
+                        </span>
+                    ))}
                 </div>
             </div>
 
